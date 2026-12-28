@@ -1,0 +1,43 @@
+name: Build Wenxi IPA plugin
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Download source package
+        run: |
+          curl -sL -o pkg.zip "https://p9-flow-sign.byteimg.com/tos-cn-i-ik7evvg4ik/rc/pc/super_tool/3b78ef345d994e70bf17ed5f0d0868e2.zip~tplv-a9rns2rl98-image.image?lk3s=8e244e95&rcl=2026122818273047109A0CB6813D1B1B25&rrcfp=935dee89&x-expires=1799059091&x-signature=dtLA%2BbvejbJdbrZ0OvJNvk5b2Pc%3D"
+          ls -lh pkg.zip
+          unzip -q pkg.zip -d src
+          find src -maxdepth 2
+
+      - name: Build plugin
+        run: |
+          cd src/*/
+          bash scripts/build.sh
+          ls -lh dist/wenxi.gnoixplugin
+          cp dist/wenxi.gnoixplugin "$GITHUB_WORKSPACE/wenxi-ipa.gnoixplugin"
+          cd "$GITHUB_WORKSPACE"
+          zip -q wenxi-ipa.gnoixplugin.zip wenxi-ipa.gnoixplugin
+          ls -lh wenxi-ipa.gnoixplugin.zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wenxi-ipa.gnoixplugin
+          path: wenxi-ipa.gnoixplugin.zip
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.1.0 wenxi-ipa.gnoixplugin.zip --repo ${{ github.repository }} --title "Wenxi IPA plugin v0.1.0" --notes "Gnoix plugin build" || gh release upload v0.1.0 wenxi-ipa.gnoixplugin.zip --repo ${{ github.repository }} --clobber
