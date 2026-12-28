@@ -23,6 +23,8 @@ jobs:
       - name: Build plugin
         run: |
           cd src/*/
+          sed -i '' 's/((id (\*)(id, SEL, id))objc_msgSend)(obj, sel)/((id (*)(id, SEL))objc_msgSend)(obj, sel)/' Sources/ObjCShim.m
+          sed -i '' 's/(id)delegate/(__bridge id)delegate/g' Sources/ObjCShim.m
           bash scripts/build.sh
           ls -lh dist/wenxi.gnoixplugin
           cp dist/wenxi.gnoixplugin "$GITHUB_WORKSPACE/wenxi-ipa.gnoixplugin"
